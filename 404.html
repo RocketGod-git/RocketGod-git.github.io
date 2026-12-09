@@ -7,7 +7,7 @@
 <script>
   // Folder names are case-sensitive on this host. Send any casing of a known folder to its real path.
   (function () {
-    var folders = { "wardriveesp": "/WardriveESP/", "iosesp": "/WardriveESP/" };
+    var folders = { "wardriveesp": "/WardriveESP/", "iosesp": "/WardriveESP/", "netrf": "/NetRF/", "iphonesdr": "/NetRF/" };
     var parts = location.pathname.split("/").filter(Boolean);
     if (!parts.length) return;
     var to = folders[parts[0].toLowerCase()];
