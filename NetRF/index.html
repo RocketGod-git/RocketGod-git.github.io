@@ -197,6 +197,7 @@
 
     <div class="dev" id="dev" style="margin-top:16px"><div class="dot"></div><div><div class="t" id="devt">No HackRF connected</div><div class="s" id="devs">HackRF Pro running Mayhem, in HackRF mode</div></div></div>
 
+    <div class="result" style="display:block;margin:0 0 12px"><b>Install is paused.</b> We are looking into a report from a user. Backup and Restore still work, and anyone who already installed NetRF can put their HackRF back with Restore a backup.</div>
     <div class="row">
       <button class="btn" id="connect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 7h10v6a5 5 0 0 1-10 0z"/><path d="M10 2v5M14 2v5M12 18v4"/></svg>Connect</button>
       <button class="btn mag" id="install" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Install NetRF</button>
@@ -352,7 +353,11 @@ let dev = null, chunk = null;
 
 const $ = id => document.getElementById(id);
 const log = m => { const l = $("log"); l.textContent += m + "\n"; l.scrollTop = l.scrollHeight; };
-const busy = on => ["connect", "install", "backup", "restore"].forEach(id => $(id).disabled = on || (id !== "connect" && !dev));
+const INSTALL_PAUSED = true; // Install is paused while a report is looked into. Backup and Restore still work.
+const busy = on => ["connect", "install", "backup", "restore"].forEach(id => $(id).disabled = on || (id !== "connect" && !dev) || (id === "install" && INSTALL_PAUSED));
+/* Leave-page guard: closing the tab during an erase or write would leave the flash half written. */
+let flashing = false;
+addEventListener("beforeunload", e => { if (flashing) { e.preventDefault(); e.returnValue = ""; } });
 function stage(i, state, pct) {
   const s = $("s" + i);
   s.classList.remove("run", "done", "err");
@@ -413,6 +418,10 @@ async function readFlash(i, label) {
 }
 
 async function writeFlash(img) {
+  flashing = true;
+  try { await writeFlashInner(img); } finally { flashing = false; }
+}
+async function writeFlashInner(img) {
   stage(2, "run", 0);
   log("Erasing (about 30 seconds)");
   $("p2").textContent = "ERASE";
@@ -499,6 +508,7 @@ $("backup").onclick = async () => {
 };
 
 $("install").onclick = async () => {
+  if (INSTALL_PAUSED) return;
   let at = 0;
   try {
     busy(true); resetStages();
